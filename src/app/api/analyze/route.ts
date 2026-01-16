@@ -10,12 +10,60 @@ export async function GET(request: Request) {
   }
 
   try {
-    const data = await Tiktok.Downloader(url, { version: "v1" });
+    let data;
+    try {
+      console.log("Attempting v1 API...");
+      data = await Tiktok.Downloader(url, { version: "v1" });
 
-    if (data.status === "success") {
+      if (data.status === "error") {
+        throw new Error(data.message || "v1 failed");
+      }
+    } catch (v1Error) {
+      console.warn("v1 API failed, attempting v2...", v1Error);
+
+      try {
+        const v2Data = await Tiktok.Downloader(url, { version: "v2" });
+
+        if (v2Data.status === "success" && v2Data.result) {
+          // Normalize v2 data to match v1 structure for frontend
+          data = {
+            status: "success",
+            result: {
+              ...v2Data.result,
+              stats: {
+                diggCount: v2Data.result.statistics?.likeCount,
+                commentCount: v2Data.result.statistics?.commentCount,
+                shareCount: v2Data.result.statistics?.shareCount,
+                playCount: v2Data.result.statistics?.playCount,
+              },
+              video: {
+                ...v2Data.result.video,
+                // v2 might only return playAddr, use it for both if needed or leave downloadAddr undefined
+                downloadAddr: v2Data.result.video?.playAddr,
+              },
+            },
+          };
+        } else {
+          throw new Error("v2 also failed");
+        }
+      } catch (v2Error) {
+        console.error("Both API versions failed");
+        return NextResponse.json(
+          {
+            status: "error",
+            message: "Failed to fetch video details after multiple attempts.",
+          },
+          { status: 500 }
+        );
+      }
+    }
+
+    // If we reach here, 'data' should contain a successful response from either v1 or normalized v2
+    if (data && data.status === "success") {
       return NextResponse.json(data);
     } else {
-      console.error("TikTok API Error:", data);
+      // This case should ideally be caught by the inner catch blocks, but as a fallback
+      console.error("TikTok API Error: Unexpected state after attempts", data);
       return NextResponse.json(
         {
           error:
