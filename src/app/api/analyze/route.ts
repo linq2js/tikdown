@@ -40,6 +40,8 @@ export async function GET(request: Request) {
                 // v2 might only return playAddr, use it for both if needed or leave downloadAddr undefined
                 downloadAddr: v2Data.result.video?.playAddr,
               },
+              images: v2Data.result.images,
+              type: v2Data.result.type,
             },
           };
         } else {
