@@ -34,7 +34,6 @@ export async function GET(request: Request) {
                 diggCount: v2Data.result.statistics?.likeCount,
                 commentCount: v2Data.result.statistics?.commentCount,
                 shareCount: v2Data.result.statistics?.shareCount,
-                playCount: v2Data.result.statistics?.playCount,
               },
               video: {
                 ...v2Data.result.video,
