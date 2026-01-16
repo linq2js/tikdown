@@ -32,12 +32,13 @@ export function ResultCard({ data }: ResultCardProps) {
   const images = result.images || [];
   const isImageSlider = images.length > 0;
 
-  // Initialize selected images when data loads
+  // Initialize selected images when data *changes* (using author.uniqueId or url as key logic, or just simple effect with deep comparison check via JSON)
   React.useEffect(() => {
     if (isImageSlider) {
       setSelectedImages(images);
     }
-  }, [images, isImageSlider]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.result?.id, images.length]); // Use ID or length to avoid infinite loop on array reference change
 
   const toggleImage = (imgUrl: string) => {
     if (selectedImages.includes(imgUrl)) {
